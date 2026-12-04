@@ -673,7 +673,7 @@ async fn evaluate<
                 &movegen::GenMovesParams {
                     board_snapshot,
                     rack: &rack,
-                    max_gen: 1_000_000,
+                    max_gen: usize::MAX,
                     num_exchanges_by_this_player: 0,
                     pass_policy: movegen::PassPolicy::OnlyWhenForced,
                     dynamic_leaves: None,
