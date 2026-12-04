@@ -238,6 +238,12 @@ fn word_list_and_bot_type(bot_code: macondo::bot_request::BotCode) -> (WordList,
         macondo::bot_request::BotCode::CommonWordPlusTwosBot => {
             (WordList::CommonWordPlusTwos, OmgBotType::Unfiltered)
         }
+        macondo::bot_request::BotCode::Level0CommonWordBot => {
+            (WordList::Full, OmgBotType::Unfiltered)
+        } // not supported
+        macondo::bot_request::BotCode::Level0Probabilistic => {
+            (WordList::Full, OmgBotType::Unfiltered)
+        } // not supported
         macondo::bot_request::BotCode::Unknown => (WordList::Full, OmgBotType::Unfiltered), // not supported
     }
 }
