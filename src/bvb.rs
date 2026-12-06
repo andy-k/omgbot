@@ -22,7 +22,6 @@ thread_local! {
 }
 
 // TODO remove derive
-#[derive(Debug)]
 struct Coord {
     down: bool,
     lane: i8,
