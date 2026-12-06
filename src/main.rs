@@ -839,7 +839,7 @@ fn eval_played_move(
     })
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 enum Language {
     Catalan,
     Dutch,
@@ -899,7 +899,7 @@ fn read_lexicons(path: &str) -> error::Returns<Lexicons> {
         if lexicons.iter().any(|(other, _)| other == name) {
             return Err(format!("{path}:{}: {name} a second time", i + 1).into());
         }
-        if is_common && common.insert(language, name.to_string()).is_some() {
+        if is_common && common.insert(language.clone(), name.to_string()).is_some() {
             return Err(format!("{path}:{}: a second common list for its language", i + 1).into());
         }
         lexicons.push((name.to_string(), language));
@@ -925,7 +925,7 @@ impl LexiconFiles {
     fn read(
         &mut self,
         lexicon: &str,
-        language: Language,
+        language: &Language,
         game_config: &game_config::GameConfig,
         super_game_config: Option<&game_config::GameConfig>,
     ) -> error::Returns<()> {
@@ -1012,7 +1012,7 @@ impl LexiconFiles {
             }
         }
         // the word list whose common words a lexicon of this language is cut to
-        let Some(list_name) = self.common_word_lists.get(&language).cloned() else {
+        let Some(list_name) = self.common_word_lists.get(language).cloned() else {
             return Ok(());
         };
         if lexicon == list_name {
@@ -1331,7 +1331,7 @@ async fn main() -> error::Returns<()> {
                 .find(|(lexicon, _)| *lexicon == game_history.lexicon)
             && let Err(err) = files.read(
                 lexicon,
-                *language,
+                language,
                 &game_configs[lexicon],
                 super_game_configs.get(lexicon).map(|config| &**config),
             )
