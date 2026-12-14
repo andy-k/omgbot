@@ -857,6 +857,7 @@ enum Language {
     Polish,
     Slovene,
     Spanish,
+    Swedish,
 }
 
 // the lexica it serves, each with its language, and the list each language's
@@ -869,8 +870,8 @@ type Lexicons = (
 // the lexica it serves, each with its language, and the list each language's
 // common words are cut to, from the file at path beside the lexica. A line a
 // lexicon: its name, then its language (catalan, dutch, english, french,
-// german, italian, norwegian, polish, slovene, or spanish), then "common" for
-// that language's common word list; blank lines skipped
+// german, italian, norwegian, polish, slovene, spanish, or swedish), then
+// "common" for that language's common word list; blank lines skipped
 fn read_lexicons(path: &str) -> error::Returns<Lexicons> {
     let text = std::fs::read_to_string(path).map_err(|err| format!("{path}: {err}"))?;
     let mut lexicons = Vec::new();
@@ -900,6 +901,7 @@ fn read_lexicons(path: &str) -> error::Returns<Lexicons> {
             "polish" => Language::Polish,
             "slovene" => Language::Slovene,
             "spanish" => Language::Spanish,
+            "swedish" => Language::Swedish,
             _ => return Err(format!("{path}:{}: no language {language:?}", i + 1).into()),
         };
         if lexicons.iter().any(|(other, _)| other == name) {
@@ -1142,6 +1144,9 @@ async fn main() -> error::Returns<()> {
     let spanish_game_config = std::sync::Arc::new(game_config::make_spanish_game_config());
     let jumbled_spanish_game_config =
         std::sync::Arc::new(game_config::make_jumbled_spanish_game_config());
+    let swedish_game_config = std::sync::Arc::new(game_config::make_swedish_game_config());
+    let jumbled_swedish_game_config =
+        std::sync::Arc::new(game_config::make_jumbled_swedish_game_config());
     let catalan_rack_reader = std::sync::Arc::new(alphabet::AlphabetReader::new_for_racks(
         catalan_game_config.alphabet(),
     ));
@@ -1171,6 +1176,9 @@ async fn main() -> error::Returns<()> {
     ));
     let spanish_rack_reader = std::sync::Arc::new(alphabet::AlphabetReader::new_for_racks(
         spanish_game_config.alphabet(),
+    ));
+    let swedish_rack_reader = std::sync::Arc::new(alphabet::AlphabetReader::new_for_racks(
+        swedish_game_config.alphabet(),
     ));
     let catalan_play_reader = std::sync::Arc::new(alphabet::AlphabetReader::new_for_plays(
         catalan_game_config.alphabet(),
@@ -1202,6 +1210,9 @@ async fn main() -> error::Returns<()> {
     let spanish_play_reader = std::sync::Arc::new(alphabet::AlphabetReader::new_for_plays(
         spanish_game_config.alphabet(),
     ));
+    let swedish_play_reader = std::sync::Arc::new(alphabet::AlphabetReader::new_for_plays(
+        swedish_game_config.alphabet(),
+    ));
     let (lexicons, common_word_lists) = read_lexicons("lexicons.txt")?;
     let mut game_configs = std::collections::HashMap::new();
     let mut jumbled_game_configs = std::collections::HashMap::new();
@@ -1223,6 +1234,7 @@ async fn main() -> error::Returns<()> {
                 Language::Polish => polish_game_config.clone(),
                 Language::Slovene => slovene_game_config.clone(),
                 Language::Spanish => spanish_game_config.clone(),
+                Language::Swedish => swedish_game_config.clone(),
             },
         );
         jumbled_game_configs.insert(
@@ -1238,6 +1250,7 @@ async fn main() -> error::Returns<()> {
                 Language::Polish => jumbled_polish_game_config.clone(),
                 Language::Slovene => jumbled_slovene_game_config.clone(),
                 Language::Spanish => jumbled_spanish_game_config.clone(),
+                Language::Swedish => jumbled_swedish_game_config.clone(),
             },
         );
         if let Language::Catalan = language {
@@ -1274,6 +1287,7 @@ async fn main() -> error::Returns<()> {
                 Language::Polish => polish_rack_reader.clone(),
                 Language::Slovene => slovene_rack_reader.clone(),
                 Language::Spanish => spanish_rack_reader.clone(),
+                Language::Swedish => swedish_rack_reader.clone(),
             },
         );
         play_readers.insert(
@@ -1289,6 +1303,7 @@ async fn main() -> error::Returns<()> {
                 Language::Polish => polish_play_reader.clone(),
                 Language::Slovene => slovene_play_reader.clone(),
                 Language::Spanish => spanish_play_reader.clone(),
+                Language::Swedish => swedish_play_reader.clone(),
             },
         );
     }
