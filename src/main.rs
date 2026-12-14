@@ -414,6 +414,7 @@ async fn elucubrate<
                     turn_time: None,
                     endgame_search: None,
                     emptying_search: None,
+                    exact_emptying: false,
                 },
             )?)),
             false,
