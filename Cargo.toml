@@ -25,7 +25,7 @@ log = { version = "0.4.35", optional = true }
 prost = "0.14.6"
 rand = { version = "0.10.5", features = ["chacha"] }
 reqwest = { version = "0.13.5", features = ["blocking"], optional = true }
-tokio = { version = "1.54.2", features = ["full"] }
+tokio = { version = "1.55.0", features = ["full"] }
 wolges = { path = "wolges" }
 
 [build-dependencies]
