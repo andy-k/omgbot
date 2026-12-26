@@ -93,8 +93,9 @@ fn main_word(
 // engine works in: a kwg or kad file, or a klv2's leaves, repacked as it loads
 type ArcKwg = std::sync::Arc<kwg::Kwg<kwg::Node24>>;
 
-// a graph whose tiles its game's rules all have, or the reason it is refused
-fn refuse_a_wider_graph(
+// a graph that ends and whose tiles its game's rules all have, or the reason
+// it is refused
+fn checked_graph(
     kwg: kwg::Kwg<kwg::Node24>,
     game_config: &game_config::GameConfig,
     file: &str,
@@ -103,6 +104,8 @@ fn refuse_a_wider_graph(
     if !kwg.fits_alphabet(alphabet_len) {
         wolges::return_error!(format!("{file} has tiles past this game's {alphabet_len}"));
     }
+    kwg.count_words_alloc()
+        .map_err(|err| format!("{file}: {err}"))?;
     Ok(kwg)
 }
 
@@ -973,7 +976,7 @@ impl LexiconFiles {
         }
         match std::fs::read(format!("{lexicon}.kwg")) {
             Ok(kwg_bytes) => {
-                let kwg = std::sync::Arc::new(refuse_a_wider_graph(
+                let kwg = std::sync::Arc::new(checked_graph(
                     kwg::kbwg_from_bytes_alloc(kwg_bytes, false)?,
                     game_config,
                     &format!("{lexicon}.kwg"),
@@ -990,7 +993,7 @@ impl LexiconFiles {
             }
             Err(err_kwg) => match std::fs::read(format!("{lexicon}.kbwg")) {
                 Ok(kbwg_bytes) => {
-                    let kbwg = std::sync::Arc::new(refuse_a_wider_graph(
+                    let kbwg = std::sync::Arc::new(checked_graph(
                         kwg::kbwg_from_bytes_alloc(kbwg_bytes, true)?,
                         game_config,
                         &format!("{lexicon}.kbwg"),
@@ -1013,7 +1016,7 @@ impl LexiconFiles {
         }
         match std::fs::read(format!("{lexicon}.kad")) {
             Ok(kad_bytes) => {
-                let kad = refuse_a_wider_graph(
+                let kad = checked_graph(
                     kwg::kbwg_from_bytes_alloc(kad_bytes, false)?,
                     game_config,
                     &format!("{lexicon}.kad"),
