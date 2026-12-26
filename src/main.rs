@@ -9,6 +9,7 @@ use futures_util::StreamExt;
 use prost::Message;
 use rand::prelude::*;
 use std::io::Write as _;
+use wolges::kwg::Node as _;
 use wolges::*;
 
 // a line to standard output, and one to standard error; the bot goes on where
@@ -105,45 +106,26 @@ fn refuse_a_wider_graph(
     Ok(kwg)
 }
 
-fn each_word_raw<F: FnMut(&[u8]), N: kwg::Node>(g: &kwg::Kwg<N>, f: F) -> error::Returns<()> {
-    struct Env<'a, F: FnMut(&[u8]), N: kwg::Node> {
-        g: &'a kwg::Kwg<N>,
-        v: &'a mut Vec<u8>,
-        f: F,
-    }
-    fn iter<F: FnMut(&[u8]), N: kwg::Node>(
-        env: &mut Env<'_, F, N>,
-        mut p: i32,
-    ) -> error::Returns<()> {
-        loop {
-            let node = env.g.node(p)?;
-            env.v.push(node.tile());
-            if node.accepts() {
-                (env.f)(env.v);
-            }
-            if node.arc_index() != 0 {
-                iter(env, node.arc_index())?;
-            }
-            env.v.pop();
-            if node.is_end() {
-                break;
-            }
-            p += 1;
+fn each_word(g: &kwg::Kwg<kwg::Node24>, mut f: impl FnMut(&[u8])) -> error::Returns<()> {
+    let mut word = Vec::new();
+    // the next node of each run the word is inside, 0 past its last
+    let mut runs = vec![g.node(0)?.arc_index()];
+    while let Some(next) = runs.last_mut() {
+        let p = *next;
+        if p == 0 {
+            runs.pop();
+            word.pop();
+            continue;
         }
-        Ok(())
+        let node = g.node(p)?;
+        *next = if node.is_end() { 0 } else { p + 1 };
+        word.push(node.tile());
+        if node.accepts() {
+            f(&word);
+        }
+        runs.push(node.arc_index());
     }
-    iter(
-        &mut Env {
-            g,
-            v: &mut Vec::new(),
-            f,
-        },
-        g.node(0)?.arc_index(),
-    )
-}
-
-fn each_word<F: FnMut(&[u8])>(g: &kwg::Kwg<kwg::Node24>, f: F) -> error::Returns<()> {
-    each_word_raw(g, f)
+    Ok(())
 }
 
 thread_local! {
