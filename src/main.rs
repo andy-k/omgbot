@@ -8,7 +8,22 @@ pub mod macondo {
 use futures_util::StreamExt;
 use prost::Message;
 use rand::prelude::*;
+use std::io::Write as _;
 use wolges::*;
+
+// a line to standard output, and one to standard error; the bot goes on where
+// nothing reads them
+macro_rules! say {
+    ($($t:tt)*) => {
+        writeln!(std::io::stdout(), $($t)*).ok()
+    };
+}
+
+macro_rules! warn {
+    ($($t:tt)*) => {
+        writeln!(std::io::stderr(), $($t)*).ok()
+    };
+}
 
 // handles '.' and the equivalent of A-Z, a-z
 fn parse_played_tiles(
@@ -382,7 +397,7 @@ async fn elucubrate<
             .is_empty();
 
     let my_nickname = &game_history.players[game_state.turn as usize].nickname;
-    println!("it is {my_nickname}'s turn");
+    say!("it is {my_nickname}'s turn");
     let (word_list, effective_bot_type) = word_list_and_bot_type(bot_req.bot_type());
     let vocab = movegen::Vocab::new(game_config, kwg, movegen::Tables::None)?
         .with_tables(Some(std::sync::Arc::clone(arm_tables)));
@@ -428,7 +443,7 @@ async fn elucubrate<
             false,
         ),
         _ => {
-            println!("unsupported combination, so not responding");
+            say!("unsupported combination, so not responding");
             return Ok(None);
         }
     };
@@ -436,14 +451,14 @@ async fn elucubrate<
         WordList::Full => kwg,
         WordList::CommonWord => {
             if option_common_word_kwg.is_none() {
-                println!("common_word unavailable, so not responding");
+                say!("common_word unavailable, so not responding");
                 return Ok(None);
             }
             option_common_word_kwg.as_ref().unwrap()
         }
         WordList::CommonWordPlusTwos => {
             if option_common_word_plus_twos_kwg.is_none() {
-                println!("common_word_plus_twos unavailable, so not responding");
+                say!("common_word_plus_twos unavailable, so not responding");
                 return Ok(None);
             }
             option_common_word_plus_twos_kwg.as_ref().unwrap()
@@ -451,8 +466,8 @@ async fn elucubrate<
     };
 
     let board_layout = game_config.board_layout();
-    display::print_board(alphabet, board_layout, &game_state.board_tiles)?;
-    println!(
+    display::print_board(alphabet, board_layout, &game_state.board_tiles).ok();
+    say!(
         "{}",
         alphabet.fmt_rack(&game_state.players[game_state.turn as usize].rack)
     );
@@ -465,9 +480,10 @@ async fn elucubrate<
         RNG.with(|rng| {
             tilt.tilt_by_rng(&mut *rng.borrow_mut(), bot_level);
         });
-        println!(
+        say!(
             "Effective tilt: tilt factor = {}, leave scale = {}",
-            tilt.tilt_factor, tilt.leave_scale
+            tilt.tilt_factor,
+            tilt.leave_scale
         );
     }
 
@@ -496,7 +512,7 @@ async fn elucubrate<
     )?;
     let plays = &mut move_generator.plays;
     let play = &plays[0].play; // assume at least there's always Pass
-    println!("Playing: {}", play.fmt(board_snapshot)?);
+    say!("Playing: {}", play.fmt(board_snapshot)?);
 
     let mut game_event = macondo::GameEvent {
         rack: format!(
@@ -970,7 +986,7 @@ impl LexiconFiles {
                 self.klvs.insert(lexicon.to_string(), klv_arc);
             }
             Err(err) => {
-                eprintln!("warning: {lexicon}.klv2: {err}");
+                warn!("warning: {lexicon}.klv2: {err}");
             }
         }
         match std::fs::read(format!("{lexicon}.kwg")) {
@@ -1008,8 +1024,8 @@ impl LexiconFiles {
                     self.kwgs.insert(lexicon.to_string(), kbwg);
                 }
                 Err(err_kbwg) => {
-                    eprintln!("warning: {lexicon}.kwg: {err_kwg}");
-                    eprintln!("warning: {lexicon}.kbwg: {err_kbwg}");
+                    warn!("warning: {lexicon}.kwg: {err_kwg}");
+                    warn!("warning: {lexicon}.kbwg: {err_kbwg}");
                 }
             },
         }
@@ -1024,7 +1040,7 @@ impl LexiconFiles {
                     .insert(lexicon.to_string(), std::sync::Arc::new(kad));
             }
             Err(err) => {
-                eprintln!("warning: {lexicon}.kad: {err}");
+                warn!("warning: {lexicon}.kad: {err}");
             }
         }
         // the word list whose common words a lexicon of this language is cut to
@@ -1337,7 +1353,7 @@ async fn main() -> error::Returns<()> {
     let mut sub = nc
         .queue_subscribe("bot.commands".to_string(), "bot_queue".to_string())
         .await?;
-    println!("ready");
+    say!("ready");
     while let Some(msg) = sub.next().await {
         let msg_received_instant = std::time::Instant::now();
         // When the request came in via NATS request/reply (as the analysis tool
@@ -1365,7 +1381,7 @@ async fn main() -> error::Returns<()> {
                 super_game_configs.get(lexicon).map(|config| &**config),
             )
         {
-            eprintln!("warning: {lexicon}: {err}");
+            warn!("warning: {lexicon}: {err}");
         }
         struct RecycledStuffs<'a> {
             bot_req: Box<macondo::BotRequest>,
@@ -1382,7 +1398,7 @@ async fn main() -> error::Returns<()> {
         let mut request_id = String::new();
         let recycled_stuffs = (|| -> error::Returns<RecycledStuffs<'_>> {
             let mut bot_req = Box::new(bot_req?);
-            println!("{bot_req:?}");
+            say!("{bot_req:?}");
             request_id = std::mem::take(&mut bot_req.request_id);
 
             let game_history = bot_req.game_history.as_ref().ok_or("need a game history")?;
@@ -1461,15 +1477,15 @@ async fn main() -> error::Returns<()> {
                         request_id,
                         ..Default::default()
                     };
-                    println!("{bot_resp:?}");
+                    say!("{bot_resp:?}");
                     bot_resp.encode(&mut buf)?;
-                    println!("{buf:?}");
+                    say!("{buf:?}");
                 }
                 let to = reply.or_else(|| Some(alloc_reply_chan(option_game_id?).into()));
                 if let Some(to) = to
                     && let Err(err) = nc.publish(to, buf.into()).await
                 {
-                    eprintln!("warning: an answer was not sent: {err}");
+                    warn!("warning: an answer was not sent: {err}");
                 }
             }
             Ok(RecycledStuffs {
@@ -1513,20 +1529,20 @@ async fn main() -> error::Returns<()> {
                                     match built {
                                         Ok(Some(tables)) => {
                                             held += tables.bytes();
-                                            println!(
+                                            say!(
                                                 "built {lexicon}'s arm tables: {} bytes, {held} held",
                                                 tables.bytes()
                                             );
                                             std::sync::Arc::new(tables)
                                         }
                                         Ok(None) => {
-                                            println!(
+                                            say!(
                                                 "{lexicon}'s arm tables would pass {room} bytes, so none"
                                             );
                                             std::sync::Arc::clone(&no_tables)
                                         }
                                         Err(err) => {
-                                            eprintln!("warning: {lexicon}'s arm tables: {err}");
+                                            warn!("warning: {lexicon}'s arm tables: {err}");
                                             std::sync::Arc::clone(&no_tables)
                                         }
                                     }
@@ -1865,9 +1881,9 @@ fn do_it<'a, F: Fn(String) -> String + Send + 'static, N: kwg::Node + Send + Syn
             };
             if should_reply {
                 bot_resp.request_id = request_id;
-                println!("{bot_resp:?}");
+                say!("{bot_resp:?}");
                 bot_resp.encode(&mut buf).unwrap();
-                println!("{buf:?}");
+                say!("{buf:?}");
             }
         }
         REQUEST_WORKSPACES.put(workspace);
@@ -1877,18 +1893,18 @@ fn do_it<'a, F: Fn(String) -> String + Send + 'static, N: kwg::Node + Send + Syn
                     RNG.with(|rng| rng.borrow_mut().random_range(2000..=4000));
                 let elapsed_ms = msg_received_instant.elapsed().as_millis();
                 let sleep_for_ms = time_for_move_ms.saturating_sub(elapsed_ms) as u64;
-                println!("sleeping for {sleep_for_ms}ms");
+                say!("sleeping for {sleep_for_ms}ms");
                 tokio::time::sleep(tokio::time::Duration::from_millis(sleep_for_ms)).await;
-                println!("sending response");
+                say!("sending response");
             } else {
-                println!("sending response immediately");
+                say!("sending response immediately");
             }
 
             let to = reply.or_else(|| Some(alloc_reply_chan(option_game_id?).into()));
             if let Some(to) = to
                 && let Err(err) = nc.publish(to, buf.into()).await
             {
-                eprintln!("warning: an answer was not sent: {err}");
+                warn!("warning: an answer was not sent: {err}");
             }
         }
     });
