@@ -28,18 +28,19 @@ struct Coord {
     idx: i8,
 }
 
+// a row by its digits, the first being 1
+fn row_index(digits: &[u8]) -> Option<i8> {
+    let row = usize::from_str(std::str::from_utf8(digits).ok()?).ok()?;
+    i8::try_from(row.checked_sub(1)?).ok()
+}
+
 fn parse_coord_token(coord: &str, dim: &matrix::Dim) -> Option<Coord> {
     let b = coord.as_bytes();
     let l1 = b
         .iter()
         .position(|c| !c.is_ascii_digit())
         .unwrap_or(b.len());
-    let dig1 = if l1 != 0 {
-        i8::try_from(usize::from_str(unsafe { std::str::from_utf8_unchecked(&b[..l1]) }).ok()? - 1)
-            .ok()?
-    } else {
-        0
-    };
+    let dig1 = if l1 != 0 { row_index(&b[..l1])? } else { 0 };
     let b = &b[l1..];
     let l2 = b
         .iter()
@@ -73,8 +74,7 @@ fn parse_coord_token(coord: &str, dim: &matrix::Dim) -> Option<Coord> {
     if l3 != b.len() {
         return None;
     }
-    let dig3 = i8::try_from(usize::from_str(unsafe { std::str::from_utf8_unchecked(b) }).ok()? - 1)
-        .ok()?;
+    let dig3 = row_index(b)?;
     if dig3 >= dim.rows {
         return None;
     }
