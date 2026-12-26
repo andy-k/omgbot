@@ -1465,12 +1465,11 @@ async fn main() -> error::Returns<()> {
                     bot_resp.encode(&mut buf)?;
                     println!("{buf:?}");
                 }
-                if let Some(reply) = &reply {
-                    nc.publish(reply.clone(), buf.into()).await.unwrap();
-                } else if let Some(game_id) = option_game_id {
-                    nc.publish(alloc_reply_chan(game_id), buf.into())
-                        .await
-                        .unwrap();
+                let to = reply.or_else(|| Some(alloc_reply_chan(option_game_id?).into()));
+                if let Some(to) = to
+                    && let Err(err) = nc.publish(to, buf.into()).await
+                {
+                    eprintln!("warning: an answer was not sent: {err}");
                 }
             }
             Ok(RecycledStuffs {
@@ -1885,12 +1884,11 @@ fn do_it<'a, F: Fn(String) -> String + Send + 'static, N: kwg::Node + Send + Syn
                 println!("sending response immediately");
             }
 
-            if let Some(reply) = reply {
-                nc.publish(reply, buf.into()).await.unwrap();
-            } else if let Some(game_id) = option_game_id {
-                nc.publish(alloc_reply_chan(game_id), buf.into())
-                    .await
-                    .unwrap();
+            let to = reply.or_else(|| Some(alloc_reply_chan(option_game_id?).into()));
+            if let Some(to) = to
+                && let Err(err) = nc.publish(to, buf.into()).await
+            {
+                eprintln!("warning: an answer was not sent: {err}");
             }
         }
     });
