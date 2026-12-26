@@ -142,11 +142,14 @@ thread_local! {
 fn determine_player_index(
     event: &macondo::GameEvent,
     game_history: &macondo::GameHistory,
-) -> usize {
+) -> error::Returns<usize> {
     if event.nickname.is_empty() {
-        event.player_index as usize
+        match usize::try_from(event.player_index) {
+            Ok(at) if at < game_history.players.len() => Ok(at),
+            _ => Err(format!("bad player index {}", event.player_index).into()),
+        }
     } else {
-        (event.nickname != game_history.players[0].nickname) as usize
+        Ok((event.nickname != game_history.players[0].nickname) as usize)
     }
 }
 
@@ -282,7 +285,7 @@ async fn elucubrate<
     let mut last_tile_placement = !0;
     let alphabet = game_config.alphabet();
     for (i, event) in game_history.events.iter().enumerate() {
-        game_state.players[determine_player_index(event, game_history)].score =
+        game_state.players[determine_player_index(event, game_history)?].score =
             macondo_score(event.cumulative)?;
         match event.r#type() {
             macondo::game_event::Type::PhonyTilesReturned => {
@@ -330,7 +333,8 @@ async fn elucubrate<
         let rack = &mut game_state.players[player_idx].rack;
         parse_rack(
             rack_reader,
-            &game_history.last_known_racks[player_idx],
+            (game_history.last_known_racks.get(player_idx))
+                .ok_or_else(|| format!("no rack of p{player_idx}"))?,
             rack,
         )?;
         if rack.len() > game_config.rack_size() as usize {
@@ -370,7 +374,7 @@ async fn elucubrate<
     // event does not have user_id so nickname is the best we can do.
     game_state.turn = match game_history.events.last() {
         None => deprecated_second_went_first(game_history) as u8,
-        Some(event) => (determine_player_index(event, game_history) ^ 1) as u8,
+        Some(event) => (determine_player_index(event, game_history)? ^ 1) as u8,
     };
     let pass_or_challenge = game_state.bag.is_empty()
         && game_state.players[game_state.turn as usize ^ 1]
@@ -642,7 +646,7 @@ async fn evaluate<
             macondo::game_event::Type::TilePlacementMove | macondo::game_event::Type::Exchange
         );
         if is_move
-            && game_history.players[determine_player_index(event, game_history)]
+            && game_history.players[determine_player_index(event, game_history)?]
                 .nickname
                 .eq_ignore_ascii_case(user)
         {
