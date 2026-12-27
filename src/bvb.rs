@@ -224,7 +224,8 @@ fn do_it<N: kwg::Node + Sync + 'static>(
     let mut game_state = game_state::GameState::new(&game_config);
     let mut move_generator = movegen::KurniaMoveGenerator::new(&game_config);
     let mut move_filter = move_filter::GenMoves::Unfiltered;
-    let mut move_picker = move_picker::MovePicker::Hasty;
+    let mut move_picker: move_picker::MovePicker<'_, N, kwg::Node24> =
+        move_picker::MovePicker::Hasty;
     let mut move_to_send_buf = String::new();
 
     let mut place_tiles_buf = Vec::new();
