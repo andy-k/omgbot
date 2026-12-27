@@ -1,4 +1,4 @@
-// Copyright (C) 2020-2026 Andy Kurnia.
+// Copyright (C) 2020-2027 Andy Kurnia.
 
 // compiles macondo.proto, then stamps every build with the commit it was built
 // from, the way wolges's own build.rs stamps wolges: <the commit's time in

@@ -7,7 +7,7 @@ platform using Kurnia algorithm and data structures.
 
 ## License
 
-Copyright (C) 2020-2026 Andy Kurnia.\
+Copyright (C) 2020-2027 Andy Kurnia.\
 Released under the MIT license.
 
 Bugs included.
